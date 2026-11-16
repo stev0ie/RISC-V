@@ -1,5 +1,5 @@
 module dmem #(
-    parameter int MEM_SIZE = 256
+    parameter MEM_SIZE = 256
 )(
     input clk,
     input [31:0] A,

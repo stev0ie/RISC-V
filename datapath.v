@@ -1,23 +1,20 @@
 module datapath #(
     parameter [31:0] RESET_PC = 32'h0
     )(
-        input clk, 
+        input clk,
         input reset,
-        input RegWrite,
-        input [2:0] ALUControl,
         input [31:0] Instr,
         output reg [31:0] PC,
-        output [31:0] ALUResult,
-        input [31:0] ReadData,
-        input [1:0] ImmSrc,
-        input MemWrite,
-        input ALUSrc,
-        input ResultSrc,
-        input PCSrc
+        output [31:0] ALUResult
     );
-reg [31:0] SrcA, ImmExt, WriteData;
-wire [31:0] SrcB, Result, PCTarget, PCplus4, PCNext;
+wire [31:0] SrcA, WriteData, ReadData;
+wire [31:0] SrcB, Result, PCTarget, PCplus4, PCNext, ImmExt;
 wire Z, C, N, V;
+
+// control unit outputs
+wire RegWrite, MemWrite, ALUSrc, ResultSrc, PCSrc;
+wire [1:0] ImmSrc;
+wire [2:0] ALUControl;
 
 always @(posedge clk or posedge reset) begin
     if (reset) begin
@@ -28,6 +25,21 @@ always @(posedge clk or posedge reset) begin
 end
 
 assign PCplus4 = PC + 32'd4;
+
+
+control control_unit (
+    .Opcode(Instr[6:0]),
+    .funct3(Instr[14:12]),
+    .funct7(Instr[30]),
+    .zero(Z),
+    .ALUControl(ALUControl),
+    .PCSrc(PCSrc),
+    .ResultSrc(ResultSrc),
+    .MemWrite(MemWrite),
+    .ALUSrc(ALUSrc),
+    .ImmSrc(ImmSrc),
+    .RegWrite(RegWrite)
+);
 
 regfile register_file (
     .clk(clk),
@@ -40,11 +52,12 @@ regfile register_file (
     .RD2(WriteData)
 );
 
-assign ImmExt = (ImmSrc == 2'b00) ? {{20{Instr[31]}}, Instr[31:25], Instr[11:7]}:
-                (ImmSrc == 2'b01) : {{20{Instr[31]}}, Instr[31:20]} :
-                (ImmSrc == 2'b10) : {{20{Instr[31]}}, Instr[7], Instr[30:25], Instr[11:8], 1’b0} // sign-extend immediate for sw or lw
+assign ImmExt = (ImmSrc == 2'b00) ? {{20{Instr[31]}}, Instr[31:20]} :
+                (ImmSrc == 2'b01) ?  {{20{Instr[31]}}, Instr[31:25], Instr[11:7]} :
+                (ImmSrc == 2'b10) ? {{20{Instr[31]}}, Instr[7], Instr[30:25], Instr[11:8], 1'b0} : // sign-extend immediate for sw or lw
+                32'h0;
 
-assign PCTarget = PCplus4 + ImmExt; // calculate target address for branch
+assign PCTarget = PC + ImmExt; // calculate target address for branch
 assign PCNext = (PCSrc) ? PCTarget : PCplus4; // select next PC value based on branch condition
 assign SrcB = (ALUSrc) ? ImmExt : WriteData;
 
@@ -52,14 +65,14 @@ assign Result = (ResultSrc) ? ReadData : ALUResult;
 
 ALU alu_1 (
     .A(SrcA),
-    .B(ImmExt),
+    .B(SrcB),
     .ALUControl(ALUControl),
     .ALUResult(ALUResult),
     .N(N),
     .Z(Z),
     .C(C),
     .V(V)
-)
+);
 
 dmem data_memory (
     .clk(clk),

@@ -1,6 +1,6 @@
 vlib work
-vlog ALU.v tb_ALU.v
-vsim -voptargs=+acc work.tb_ALU
+vlog alu_decoder.v main_decoder.v control.v tb_control.v
+vsim -voptargs=+acc work.tb_control
 add wave *
 run -all
 #quit -sim
