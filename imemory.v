@@ -1,5 +1,5 @@
 module imem#(
-    parameter int MEM_SIZE = 64
+    parameter int MEM_SIZE = 64,
     parameter string FILE_NAME = "program.txt"
     )(
     input [31:0] A,

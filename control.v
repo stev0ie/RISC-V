@@ -5,7 +5,7 @@ module control(
     input zero,
     output [2:0] ALUControl,
     output PCSrc,
-    output ResultSrc,
+    output [1:0] ResultSrc,
     output MemWrite,
     output ALUSrc,
     output [1:0] ImmSrc,
@@ -13,7 +13,7 @@ module control(
 );
 
 wire [1:0] ALUOp;
-wire Branch;
+wire Branch, Jump;
 
 main_decoder main_decoder(
     .op(Opcode),
@@ -23,7 +23,8 @@ main_decoder main_decoder(
     .ImmSrc(ImmSrc),
     .RegWrite(RegWrite),
     .ALUOp(ALUOp),
-    .Branch(Branch)
+    .Branch(Branch),
+    .Jump(Jump)
 );
 
 alu_decoder alu_decoder(
@@ -34,7 +35,7 @@ alu_decoder alu_decoder(
     .ALUControl(ALUControl)
 );
 
-assign PCSrc = Branch & zero;
+assign PCSrc = (Branch & zero) | Jump;
 
 
 endmodule

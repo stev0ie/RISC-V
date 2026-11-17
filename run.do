@@ -1,6 +1,5 @@
 vlib work
-vlog alu_decoder.v main_decoder.v control.v tb_control.v
-vsim -voptargs=+acc work.tb_control
+vlog -sv ALU.v alu_decoder.v main_decoder.v control.v regfile.v imemory.v dmemory.v datapath.v tb_processor.sv
+vsim -voptargs=+acc work.testbench
 add wave *
 run -all
-#quit -sim
